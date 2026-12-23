@@ -6,6 +6,7 @@ export const TRANSITIONS = [
 ];
 export function parseCSV(text) {
   const raw = String(text).replace(/^\uFEFF/, '');
+  if(raw.startsWith('PK\x03\x04')||raw.includes('\u0000'))throw Error('File không phải CSV văn bản. Trong Numbers chọn File → Export To → CSV.');
   const header = raw.split(/\r?\n/)[0];
   const delim = header.includes('\t')?'\t':header.includes(';')?';':',';
   const rows=[];let row=[],field='',quote=false;
@@ -18,9 +19,9 @@ export function parseCSV(text) {
   }
   if(quote)throw Error('CSV có dấu ngoặc kép chưa đóng.');
   row.push(field.trim());if(row.some(Boolean))rows.push(row);
-  if(rows.length<2||rows[0].length!==2)throw Error('CSV cần header và đúng 2 cột: số thứ tự, thời lượng.');
+  if(rows.length<2||rows[0].length<2)throw Error('CSV cần header và ít nhất 2 cột: số thứ tự, thời lượng.');
   const data=rows.slice(1).map((r,i)=>{
-    if(r.length!==2||!/^\d+$/.test(r[0])||Number(r[0])!==i+1)throw Error(`Dòng ${i+2}: số thứ tự phải là ${i+1} và có đúng 2 cột.`);
+    if(r.length<2||!/^\d+$/.test(r[0])||Number(r[0])!==i+1)throw Error(`Dòng ${i+2}: số thứ tự phải là ${i+1} và có ít nhất 2 cột.`);
     const duration=parseDuration(r[1]);if(!(duration>0)||duration>86400)throw Error(`Dòng ${i+2}: thời lượng không hợp lệ.`);
     return {index:i+1,duration};
   });

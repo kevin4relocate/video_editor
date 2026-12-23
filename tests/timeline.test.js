@@ -7,3 +7,5 @@ test('all 100 images with variable durations and final partial frame',()=>{const
 test('short clips clamp transitions, never overlap',()=>{const p=buildTimeline([{duration:.1},{duration:.2},{duration:.3}],{...s,transitionDuration:3});assert.equal(p.total,600000);assert.ok(p.boundaries[0].end<=p.boundaries[1].start);});
 test('toggle off has no transition or motion',()=>{const p=buildTimeline([{duration:2},{duration:3}],{...s,motionOn:false,transitionOn:false});assert.equal(p.clips[0].motion,'none');assert.equal(p.boundaries[0].duration,0);assert.equal(p.total,5000000);});
 test('no zero-duration last frame at rounded frame boundary',()=>{const f=frameSamples(66667,30);assert.equal(f.count,2);assert.equal(f.at(1).duration,33334);});
+
+test('reads only the first two columns and ignores valid extra columns',()=>{assert.deepEqual(parseCSV('STT,Thời lượng,Timeline,Prompt\n1,6.20s,0.00–6.20s,"a,b"\n2,9.80s,6.20–16.00s,"line one\nline two"'),[{index:1,duration:6.2},{index:2,duration:9.8}]);assert.throws(()=>parseCSV('STT,Thời lượng,Timeline\n1,,0.00–6.20s'));assert.throws(()=>parseCSV('PK\x03\x04binary'),/không phải CSV/);});

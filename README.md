@@ -1,6 +1,6 @@
 # Video Editor — local render, Cloudflare Pages Free
 
-Công cụ cá nhân: tải nhiều ảnh, CSV 2 cột, xác nhận timeline, preview, chọn Transition/Motion, render video MP4 H.264 không audio để import vào CapCut. Không gửi ảnh gốc lên máy chủ, không cần API key video hay Cloudflare Workers Paid. Trình duyệt tự xử lý bằng WebCodecs, OffscreenCanvas và Web Worker. Kho R2 là tùy chọn và mặc định tắt.
+Công cụ cá nhân: tải nhiều ảnh, CSV đọc 2 cột đầu, xác nhận timeline, preview, chọn Transition/Motion, render video MP4 H.264 không audio để import vào CapCut. Không gửi ảnh gốc lên máy chủ, không cần API key video hay Cloudflare Workers Paid. Trình duyệt tự xử lý bằng WebCodecs, OffscreenCanvas và Web Worker. Kho R2 là tùy chọn và mặc định tắt.
 
 ## Chạy thử
 
@@ -15,7 +15,7 @@ index,time
 3,10
 ```
 
-Bắt buộc 2 cột, header dòng đầu, dữ liệu từ dòng 2, STT liên tục 1...N. Time là giây (số thập phân), cũng hỗ trợ `MM:SS.sss` và `HH:MM:SS.sss`. Hỗ trợ dấu phân cách phẩy, chấm phẩy hoặc tab. Ảnh được sắp xếp tự nhiên theo tên (`1`, `2`, `10`), không theo thứ tự chọn trong Finder. Chú ý chọn đúng ảnh. CSV phải có cùng số dòng dữ liệu với số ảnh. Transition nằm trong timeline, tập trung quanh điểm nối; tự giới hạn theo độ dài ảnh lân cận để tránh chồng lấn. Motion chạy liên tục trong từng ảnh. Chọn nhiều hiệu ứng để luân phiên theo thứ tự danh sách; Shuffle xáo mỗi vòng danh sách độc lập và tránh lặp ngay giữa các vòng. Nút reshuffle đổi seed để preview khớp render. Tổng MP4 có timescale microsecond và frame cuối được cắt ngắn nếu cần; mỗi điểm đổi ảnh được hiển thị ở khung gần nhất theo FPS. Không thêm âm thanh hoặc phụ đề.
+Bắt buộc ít nhất 2 cột, chỉ đọc cột 1 (STT) và cột 2 (thời lượng); bỏ qua mọi cột còn lại (ví dụ Timeline, Prompt). File phải là CSV văn bản được export thật, không phải file Numbers đổi đuôi. Header dòng đầu, dữ liệu từ dòng 2, STT liên tục 1...N. Time là giây (số thập phân), cũng hỗ trợ `MM:SS.sss` và `HH:MM:SS.sss`. Hỗ trợ dấu phân cách phẩy, chấm phẩy hoặc tab. Ảnh được sắp xếp tự nhiên theo tên (`1`, `2`, `10`), không theo thứ tự chọn trong Finder. Chú ý chọn đúng ảnh. CSV phải có cùng số dòng dữ liệu với số ảnh. Transition nằm trong timeline, tập trung quanh điểm nối; tự giới hạn theo độ dài ảnh lân cận để tránh chồng lấn. Motion chạy liên tục trong từng ảnh. Chọn nhiều hiệu ứng để luân phiên theo thứ tự danh sách; Shuffle xáo mỗi vòng danh sách độc lập và tránh lặp ngay giữa các vòng. Nút reshuffle đổi seed để preview khớp render. Tổng MP4 có timescale microsecond và frame cuối được cắt ngắn nếu cần; mỗi điểm đổi ảnh được hiển thị ở khung gần nhất theo FPS. Không thêm âm thanh hoặc phụ đề.
 
 ## Deploy Cloudflare Pages miễn phí
 
