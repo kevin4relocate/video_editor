@@ -1,0 +1,7 @@
+name = "video-editor"
+pages_build_output_dir = "./public"
+compatibility_date = "2026-12-01"
+
+# Optional R2: bind a private Standard storage bucket in the Cloudflare Dashboard
+# as VIDEO_BUCKET and configure EDITOR_TOKEN as an encrypted secret.
+# Do not put credentials in this repository.
