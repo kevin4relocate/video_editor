@@ -1,8 +1,10 @@
 import {getFrame} from './timeline.js';
 const clamp=x=>Math.max(0,Math.min(1,x));
 const smooth=x=>x*x*(3-2*x);
+// Motion uses linear progress; ease-in/out is confined to the transition blend.
+export function motionProgress(clip,time){const start=clip.motionStart??clip.start,end=clip.motionEnd??clip.end;return clamp((time-start)/Math.max(1,end-start));}
 function picture(ctx,img,clip,time,w,h,fit){
-  const p=smooth(clamp((time-clip.start)/clip.duration));const base=fit==='contain'?Math.min(w/img.width,h/img.height):Math.max(w/img.width,h/img.height);
+  const p=motionProgress(clip,time);const base=fit==='contain'?Math.min(w/img.width,h/img.height):Math.max(w/img.width,h/img.height);
   let s=1,x=0,y=0;
   switch(clip.motion){case'zoomIn':s=1+p*.2;break;case'zoomOut':s=1.2-p*.2;break;case'panLeft':s=1.14;x=(.5-p)*w*.13;break;case'panRight':s=1.14;x=(p-.5)*w*.13;break;case'panUp':s=1.14;y=(.5-p)*h*.13;break;case'panDown':s=1.14;y=(p-.5)*h*.13;break;}
   const iw=img.width*base*s,ih=img.height*base*s;
@@ -31,3 +33,4 @@ export async function paintFrame(ctx,plan,time,getImage,fit='cover'){
   }ctx.restore();
 }
 export function imageCache(files,max=3,targetWidth=1920,targetHeight=1080){const cache=new Map();return {async get(i){if(cache.has(i)){const v=cache.get(i);cache.delete(i);cache.set(i,v);return v;}const original=await createImageBitmap(files[i]);let b=original;const maxSide=Math.ceil(Math.max(targetWidth,targetHeight)*1.4);if(Math.max(original.width,original.height)>maxSide){const ratio=maxSide/Math.max(original.width,original.height);b=await createImageBitmap(original,{resizeWidth:Math.max(1,Math.round(original.width*ratio)),resizeHeight:Math.max(1,Math.round(original.height*ratio)),resizeQuality:'high'});original.close();}cache.set(i,b);if(cache.size>max){const k=cache.keys().next().value;cache.get(k).close();cache.delete(k);}return b;},clear(){for(const b of cache.values())b.close();cache.clear();}};}
+

@@ -61,6 +61,9 @@ export function buildTimeline(rows,settings){
   let elapsed=0;
   const clips=rows.map((r,i)=>{const start=elapsed;elapsed+=Math.round(r.duration*1e6);return {index:i,start,end:elapsed,duration:elapsed-start,motion:motions[i]};});
   const boundaries=clips.slice(0,-1).map((c,i)=>{const d=transitions[i]==='none'?0:Math.min(Math.round(settings.transitionDuration*1e6),c.duration,clips[i+1].duration);return {index:i,time:c.end,start:c.end-d/2,end:c.end+d/2,duration:d,type:transitions[i]};});
+  // The nominal CSV timeline is unchanged. Motion spans the entire visible interval,
+  // including the incoming half-transition and outgoing half-transition.
+  clips.forEach((clip,i)=>{const incoming=boundaries[i-1],outgoing=boundaries[i];clip.motionStart=incoming?.duration?incoming.start:clip.start;clip.motionEnd=outgoing?.duration?outgoing.end:clip.end;});
   return {clips,boundaries,total:elapsed};
 }
 export function getFrame(plan,time){
@@ -71,4 +74,5 @@ export function getFrame(plan,time){
 }
 export function frameSamples(total,fps){let count=Math.ceil(total*fps/1e6);while(count>1&&Math.round((count-1)*1e6/fps)>=total)count--;return {count,at(i){const timestamp=Math.round(i*1e6/fps);return {timestamp,duration:Math.min(total,Math.round((i+1)*1e6/fps))-timestamp};}};}
 export function timeLabel(us){const sec=us/1e6,m=Math.floor(sec/60),s=sec-m*60;return `${String(m).padStart(2,'0')}:${s.toFixed(2).padStart(5,'0')}`;}
+
 
