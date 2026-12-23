@@ -35,7 +35,22 @@ export function parseDuration(value){
   }
   return NaN;
 }
-export function sortFiles(files){return [...files].sort((a,b)=>a.name.localeCompare(b.name,undefined,{numeric:true,sensitivity:'base'}));}
+export function sortFiles(files){return [...files].sort((a,b)=>a.name.localeCompare(b.name,'en',{numeric:true,sensitivity:'base'})||(a.name<b.name?-1:a.name>b.name?1:0));}
+// File chooser order is irrelevant: map natural A–Z order to CSV row order.
+// For fully numbered file sets, catch numbering gaps/duplicates before render.
+export function mapSortedFiles(input,rows){
+  const files=sortFiles(input),prefixes=files.map(f=>{const m=/^(\d+)/.exec(f.name);return m&&Number.isSafeInteger(Number(m[1]))?Number(m[1]):null;});
+  const numbered=files.length>0&&prefixes.every(n=>n!==null);
+  const names=new Map();for(const f of files){const key=f.name.toLocaleLowerCase('en');names.set(key,(names.get(key)||0)+1);}
+  const entries=Array.from({length:Math.max(files.length,rows.length)},(_,i)=>{
+    const file=files[i]||null,row=rows[i]||null,index=row?.index??i+1;
+    const duplicate=!!file&&names.get(file.name.toLocaleLowerCase('en'))>1;
+    const prefixMismatch=!!file&&numbered&&prefixes[i]!==index;
+    const status=duplicate?'duplicate':!file?'missing':!row?(rows.length?'extra':'pending'):prefixMismatch?'mismatch':'matched';
+    return {index,file,row,prefix:prefixes[i]??null,prefixMismatch,duplicate,status};
+  });
+  return {files,entries,numbered,prefixMismatches:entries.filter(e=>e.prefixMismatch).length,duplicates:entries.filter(e=>e.duplicate).length,matched:entries.filter(e=>e.file&&e.row).length};
+}
 function rng(seed){return()=>{seed|=0;seed=seed+0x6d2b79f5|0;let t=Math.imul(seed^seed>>>15,1|seed);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296;};}
 function sequence(items,count,shuffle,random){if(!items.length)return Array(count).fill('none');let bag=[],out=[];for(let i=0;i<count;i++){
   if(!shuffle){out.push(items[i%items.length]);continue;}if(!bag.length){bag=[...items];for(let j=bag.length-1;j>0;j--){const k=Math.floor(random()*(j+1));[bag[j],bag[k]]=[bag[k],bag[j]];}if(bag.length>1&&bag[0]===out.at(-1))[bag[0],bag[1]]=[bag[1],bag[0]];}
@@ -56,3 +71,4 @@ export function getFrame(plan,time){
 }
 export function frameSamples(total,fps){let count=Math.ceil(total*fps/1e6);while(count>1&&Math.round((count-1)*1e6/fps)>=total)count--;return {count,at(i){const timestamp=Math.round(i*1e6/fps);return {timestamp,duration:Math.min(total,Math.round((i+1)*1e6/fps))-timestamp};}};}
 export function timeLabel(us){const sec=us/1e6,m=Math.floor(sec/60),s=sec-m*60;return `${String(m).padStart(2,'0')}:${s.toFixed(2).padStart(5,'0')}`;}
+
