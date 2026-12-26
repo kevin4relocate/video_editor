@@ -2,30 +2,41 @@ export const MOTIONS = [
   ['zoomIn','Zoom in'],['zoomOut','Zoom out'],['panLeft','Pan trái'],['panRight','Pan phải'],['panUp','Pan lên'],['panDown','Pan xuống']
 ];
 export const TRANSITIONS = [
-  ['fade','Crossfade'],['black','Dip to black'],['slideLeft','Slide trái'],['slideRight','Slide phải'],['slideUp','Slide lên'],['slideDown','Slide xuống'],['wipeLeft','Wipe trái'],['wipeRight','Wipe phải'],['zoom','Zoom dissolve'],['blur','Blur dissolve']
+  ['fade','Crossfade'],['blur','Blur dissolve'],['tear','Paper tear'],
+  ['shatter','Fragment dissolve'],['grain','Grain dissolve'],['ink','Ink dissolve']
 ];
+function csvDelimiter(raw){
+  const counts={',':0,';':0,'\t':0};let quote=false;
+  for(let i=0;i<raw.length;i++){
+    const c=raw[i];if(c==='"'){if(quote&&raw[i+1]==='"')i++;else quote=!quote;}
+    else if(!quote){if(c==='\n'||c==='\r')break;if(c in counts)counts[c]++;}
+  }
+  return Object.keys(counts).sort((a,b)=>counts[b]-counts[a])[0];
+}
 export function parseCSV(text) {
   const raw = String(text).replace(/^\uFEFF/, '');
   if(raw.startsWith('PK\x03\x04')||raw.includes('\u0000'))throw Error('File không phải CSV văn bản. Trong Numbers chọn File → Export To → CSV.');
-  const header = raw.split(/\r?\n/)[0];
-  const delim = header.includes('\t')?'\t':header.includes(';')?';':',';
-  const rows=[];let row=[],field='',quote=false;
+  const delim=csvDelimiter(raw);
+  const rows=[];let row=[],field='',quote=false,column=0,nonblank=false;
+  const pushField=()=>{if(column<3)row.push(field.trim());field='';column++;};
+  const pushRow=()=>{pushField();if(nonblank||row.some(Boolean))rows.push(row);row=[];column=0;nonblank=false;};
+  // Read at most three columns, but still parse quoting/newlines in all columns.
   for(let i=0;i<raw.length;i++){
     const c=raw[i];
-    if(c==='"'){if(quote&&raw[i+1]==='"'){field+='"';i++;}else quote=!quote;}
-    else if(!quote&&c===delim){row.push(field.trim());field='';}
-    else if(!quote&&(c==='\n'||c==='\r')){if(c==='\r'&&raw[i+1]==='\n')i++;row.push(field.trim());if(row.some(Boolean)) rows.push(row);row=[];field='';}
-    else field+=c;
+    if(c==='"'){if(quote&&raw[i+1]==='"'){if(column<3)field+='"';i++;nonblank=true;}else quote=!quote;}
+    else if(!quote&&c===delim)pushField();
+    else if(!quote&&(c==='\n'||c==='\r')){if(c==='\r'&&raw[i+1]==='\n')i++;pushRow();}
+    else {if(column<3)field+=c;if(c.trim())nonblank=true;}
   }
   if(quote)throw Error('CSV có dấu ngoặc kép chưa đóng.');
-  row.push(field.trim());if(row.some(Boolean))rows.push(row);
+  pushRow();
   if(rows.length<2||rows[0].length<2)throw Error('CSV cần header và ít nhất 2 cột: số thứ tự, thời lượng.');
-  const data=rows.slice(1).map((r,i)=>{
+  return rows.slice(1).map((r,i)=>{
     if(r.length<2||!/^\d+$/.test(r[0])||Number(r[0])!==i+1)throw Error(`Dòng ${i+2}: số thứ tự phải là ${i+1} và có ít nhất 2 cột.`);
     const duration=parseDuration(r[1]);if(!(duration>0)||duration>86400)throw Error(`Dòng ${i+2}: thời lượng không hợp lệ.`);
-    return {index:i+1,duration};
+    // The optional third column is retained for reference, never used to override duration.
+    return {index:i+1,duration,...(r.length>=3?{timeline:r[2]}:{})};
   });
-  return data;
 }
 export function parseDuration(value){
   const s=String(value).trim().replace(/\s*(?:seconds?|secs?|giây|s)$/i,'').replace(',','.');
