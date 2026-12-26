@@ -2,7 +2,7 @@
 const PREFIX='video-editor/videos/',PENDING='video-editor/uploads/';
 const LIMIT=4_000_000_000,MAX_VIDEO=1_500_000_000,PART=8*1024*1024,TTL=48*3600*1000,UPLOAD_TTL=2*3600*1000;
 const j=(value,status=200)=>Response.json(value,{status,headers:{'Cache-Control':'no-store'}});
-const validId=id=>typeof id==='string'&&/^[0-9a-f-]{36}$/.test(id);
+const validId=id=>typeof id==='string'&&/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/.test(id);
 const key=id=>PREFIX+id+'.mp4',pending=id=>PENDING+id+'.json';
 async function allowed(actual,expected){if(!actual||!expected)return false;const enc=new TextEncoder();const a=new Uint8Array(await crypto.subtle.digest('SHA-256',enc.encode(actual))),b=new Uint8Array(await crypto.subtle.digest('SHA-256',enc.encode(expected)));let diff=0;for(let i=0;i<a.length;i++)diff|=a[i]^b[i];return diff===0;}
 async function objects(bucket,prefix){let cursor,all=[];do{const x=await bucket.list({prefix,cursor,include:['customMetadata'],limit:1000});all.push(...x.objects);cursor=x.truncated?x.cursor:undefined;}while(cursor);return all;}
@@ -44,7 +44,7 @@ export async function onRequest({request,env}){
     }
     if(path==='/api/videos/download'&&method==='GET'){
       const id=u.searchParams.get('id');if(!validId(id))return j({error:'ID không hợp lệ.'},400);const o=await bucket.get(key(id));if(!o)return j({error:'Video không còn tồn tại.'},404);
-      if(Number(o.customMetadata?.expiresAt)<=Date.now()){await bucket.delete(key(id));return j({error:'Video đã hết hạn 48 giờ.'},410);}const headers=new Headers({'Cache-Control':'private, no-store','Content-Length':String(o.size)});o.writeHttpMetadata(headers);return new Response(o.body,{headers});
+      if((Number(o.customMetadata?.expiresAt)||o.uploaded.getTime()+TTL)<=Date.now()){await bucket.delete(key(id));return j({error:'Video đã hết hạn 48 giờ.'},410);}const headers=new Headers({'Cache-Control':'private, no-store','Content-Length':String(o.size)});o.writeHttpMetadata(headers);return new Response(o.body,{headers});
     }
     if(path==='/api/videos'&&method==='DELETE'){
       const id=u.searchParams.get('id');if(!validId(id))return j({error:'ID không hợp lệ.'},400);await bucket.delete(key(id));return j({ok:true});
