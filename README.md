@@ -1,4 +1,4 @@
-# Video Editor — local render, Cloudflare Pages Free
+# FrameFlow Studio — local render, Cloudflare Pages Free
 
 Công cụ cá nhân: tải nhiều ảnh, CSV đọc tối đa 3 cột đầu, xác nhận timeline, preview, chọn Transition/Motion, render video MP4 H.264 không audio để import vào CapCut. Không gửi ảnh gốc lên máy chủ, không cần API key video hay Cloudflare Workers Paid. Trình duyệt tự xử lý bằng WebCodecs, OffscreenCanvas và Web Worker. Kho R2 là tùy chọn và mặc định tắt.
 
